@@ -1,29 +1,7 @@
 import gsap from "gsap";
 import * as THREE from "three";
+import { FILMS } from "@/lib/films";
 import { fragmentShader, vertexShader } from "@/lib/shaders";
-
-const FILMS = [
-  { src: "/images/01.jpg", wallpaper: "/modal/01.jpg", title: "Avengers: Doomsday" },
-  { src: "/images/02.jpg", wallpaper: "/modal/02.jpg", title: "Spider-Man: Brand New Day" },
-  { src: "/images/03.jpg", wallpaper: "/modal/03.jpg", title: "The Debut" },
-  { src: "/images/04.jpg", wallpaper: "/modal/04.jpg", title: "Dune: Part Three" },
-  { src: "/images/05.jpg", wallpaper: "/modal/05.jpg", title: "Supergirl" },
-  { src: "/images/06.jpg", wallpaper: "/modal/06.jpg", title: "The Super Mario Galaxy Movie" },
-  { src: "/images/07.jpg", wallpaper: "/modal/07.jpg", title: "Toy Story 5" },
-  { src: "/images/08.jpg", wallpaper: "/modal/08.jpg", title: "Shrek 5" },
-  { src: "/images/09.jpg", wallpaper: "/modal/09.jpg", title: "Moana" },
-  { src: "/images/10.jpg", wallpaper: "/modal/10.jpg", title: "Minions & Monsters" },
-  { src: "/images/11.jpg", wallpaper: "/modal/11.jpg", title: "The Mandalorian and Grogu" },
-  { src: "/images/12.jpg", wallpaper: "/modal/12.jpg", title: "Project Hail Mary" },
-  { src: "/images/13.jpg", wallpaper: "/modal/13.jpg", title: "The Devil Wears Prada 2" },
-  { src: "/images/14.jpg", wallpaper: "/modal/14.jpg", title: "Scream 7" },
-  { src: "/images/15.jpg", wallpaper: "/modal/15.jpg", title: "Mortal Kombat II" },
-  { src: "/images/16.jpg", wallpaper: "/modal/16.jpg", title: "Street Fighter" },
-  { src: "/images/17.jpg", wallpaper: "/modal/17.jpg", title: "Clayface" },
-  { src: "/images/18.jpg", wallpaper: "/modal/18.jpg", title: "Masters of the Universe" },
-  { src: "/images/19.jpg", wallpaper: "/modal/19.jpg", title: "The Hunger Games: Sunrise on the Reaping" },
-  { src: "/images/20.jpg", wallpaper: "/modal/20.jpg", title: "28 Years Later: The Bone Temple" },
-];
 
 const CONFIG = {
   count: FILMS.length,
@@ -40,8 +18,6 @@ const CONFIG = {
   bumpSmoothing: 0.075,
   scrollFollow: 3.2,
 };
-
-const IMAGES = FILMS.map((film) => film.src);
 
 type Uniform<T> = { value: T };
 
@@ -147,9 +123,10 @@ export function createIntro(root: HTMLElement) {
     const textures = new Set<THREE.Texture>([placeholder]);
     const materials: THREE.ShaderMaterial[] = [];
     const planes: Plane[] = [];
-    const textureLoader = new THREE.TextureLoader();
+    const anisotropy = renderer.capabilities.getMaxAnisotropy();
 
     for (let index = 0; index < CONFIG.count; index += 1) {
+      const film = FILMS[index] ?? FILMS[0];
       const uniforms: PlaneUniforms = {
         uBumpY: shared.uBumpY,
         uBumpRadius: shared.uBumpRadius,
@@ -177,44 +154,20 @@ export function createIntro(root: HTMLElement) {
         uniforms,
         imageWidth: 0,
         imageHeight: 0,
-        src: IMAGES[index] ?? IMAGES[0],
-        wallpaper: FILMS[index]?.wallpaper ?? IMAGES[index] ?? IMAGES[0],
-        title: FILMS[index]?.title ?? `Film ${index + 1}`,
+        src: film.src,
+        wallpaper: film.wallpaper,
+        title: film.title,
         index,
       };
       planes.push(plane);
       mesh.userData.planeIndex = index;
-
-      textureLoader.load(IMAGES[index] ?? IMAGES[0], (texture) => {
-        if (!alive) {
-          texture.dispose();
-          return;
-        }
-        const image = texture.image as HTMLImageElement;
-        const sourceWidth = image.naturalWidth || image.width;
-        const sourceHeight = image.naturalHeight || image.height;
-        const maxEdge = 1280;
-        const longEdge = Math.max(sourceWidth, sourceHeight);
-        if (longEdge > maxEdge && sourceWidth && sourceHeight) {
-          const scale = maxEdge / longEdge;
-          const bitmap = document.createElement("canvas");
-          bitmap.width = Math.max(1, Math.round(sourceWidth * scale));
-          bitmap.height = Math.max(1, Math.round(sourceHeight * scale));
-          bitmap.getContext("2d")?.drawImage(image, 0, 0, bitmap.width, bitmap.height);
-          texture.image = bitmap as unknown as HTMLImageElement;
-        }
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        texture.needsUpdate = true;
-        uniforms.uTexture.value = texture;
-        textures.add(texture);
-        plane.imageWidth = sourceWidth;
-        plane.imageHeight = sourceHeight;
-        updateCover(plane);
-      }, undefined, () => {
-        // A missing still stays on the dark placeholder.
-      });
     }
+
+    void Promise.all(
+      planes.map((plane, index) => loadStripTexture(plane, index < 4 ? "high" : "auto")),
+    ).then(() => {
+      if (alive) prefetchWallpapers();
+    });
 
     const spacer = document.querySelector<HTMLElement>(".scroll-spacer");
     const layout = {
@@ -234,6 +187,58 @@ export function createIntro(root: HTMLElement) {
     let bumpHeight = 0;
     let previousY = 0;
     let hasPreviousY = false;
+
+    function loadStripTexture(plane: Plane, priority: "high" | "low" | "auto") {
+      return new Promise<void>((resolve) => {
+        const image = new Image();
+        image.decoding = "async";
+        image.fetchPriority = priority;
+        image.onload = () => {
+          if (!alive) {
+            resolve();
+            return;
+          }
+          const texture = new THREE.Texture(image);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = anisotropy;
+          texture.needsUpdate = true;
+          plane.uniforms.uTexture.value = texture;
+          textures.add(texture);
+          plane.imageWidth = image.naturalWidth || image.width;
+          plane.imageHeight = image.naturalHeight || image.height;
+          updateCover(plane);
+          resolve();
+        };
+        image.onerror = () => resolve();
+        image.src = plane.src;
+      });
+    }
+
+    function prefetchWallpapers() {
+      const queue = planes.map((plane) => plane.wallpaper);
+      let active = 0;
+      let cursor = 0;
+      const pump = () => {
+        if (!alive) return;
+        while (active < 3 && cursor < queue.length) {
+          const image = new Image();
+          const url = queue[cursor];
+          cursor += 1;
+          if (!url) continue;
+          image.decoding = "async";
+          image.fetchPriority = "low";
+          active += 1;
+          const done = () => {
+            active -= 1;
+            pump();
+          };
+          image.onload = done;
+          image.onerror = done;
+          image.src = url;
+        }
+      };
+      pump();
+    }
 
     function updateCover(plane: Plane) {
       if (!plane.imageWidth || !plane.imageHeight) return;

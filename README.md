@@ -4,6 +4,8 @@ A full-screen cinema strip of twenty 2026 film posters. Scroll and the reel move
 
 Click a poster to open it. The frame grows from the card on the strip to fill the screen, and closes back onto the same card.
 
+Live demo: [the-wave-that-rises-while-you-scrol.vercel.app](https://the-wave-that-rises-while-you-scrol.vercel.app/)
+
 ## Run
 
 ```bash
@@ -35,7 +37,7 @@ The vertex shader measures each vertex’s world Y against a horizontal line jus
 
 The fragment shader keeps the print honest while the card changes width. A horizontal UV window crops tighter on narrow cards, so widening reveals the sides instead of stretching the image. A cover scale fills the plane. Saturation mixes each pixel toward its luma, so posters outside the band read as grayscale and the one in the band comes back to full color.
 
-Posters live in the `FILMS` list in `lib/create-intro.ts`. Strip images are in `public/images`, and the dialog uses the matching file in `public/modal`.
+Posters live in the `FILMS` list in `lib/films.ts`. The page loads the WebP files in `public/images` and `public/modal`, already sized for the strip and the dialog. The JPEGs beside them are the full-size sources.
 
 ## Stack
 
