@@ -1,26 +1,205 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  height: 100%;
+  background: #090807;
+  color: #f6efe2;
+}
+
+html,
+body {
+  overflow: hidden;
+}
+
+html.is-scrollable {
+  height: auto;
+  overflow-y: auto;
+  scrollbar-color: rgba(214, 176, 96, 0.7) transparent;
+}
+
+html.is-scrollable body {
+  height: auto;
+  overflow: visible;
+}
+
+.scroll-spacer {
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+::selection {
+  background: #d6b060;
+  color: #140f0a;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hero {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, #1a140f 0%, #090807 62%);
+  color: #f6efe2;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.hero p {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.word,
+.line {
+  will-change: transform;
+}
+
+.webgl {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.side-copy {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 8fr) auto;
+  align-items: end;
+  column-gap: 1.5rem;
+  padding: 1.35rem 1.5rem 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  border-top: 1px solid rgba(214, 176, 96, 0.45);
+}
+
+.side-copy p:first-child,
+.side-copy p:last-child {
+  white-space: nowrap;
+}
+
+.side-copy p:nth-child(2) {
+  width: min(50vw, 38rem);
+  justify-self: center;
+  text-align: center;
+  text-wrap: balance;
+  letter-spacing: 0.12em;
+  color: rgba(246, 239, 226, 0.72);
+}
+
+.side-copy p:last-child {
+  text-align: right;
+}
+
+.hero.is-hovering-image {
+  cursor: pointer;
+}
+
+.image-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.image-modal.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.image-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(8, 6, 4, 0.88);
+  opacity: 0;
+  cursor: zoom-out;
+}
+
+.image-modal-frame {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  background: #120e0a;
+}
+
+.image-modal-frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-modal-wallpaper {
+  opacity: 0;
+}
+
+.image-modal-close {
+  position: absolute;
+  top: 1.15rem;
+  right: 1.15rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: #e7d3a1;
+  color: #1a1208;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .hero p {
+    font-size: 0.7rem;
+  }
+
+  .side-copy {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .side-copy p:nth-child(2),
+  .side-copy p:last-child {
+    width: min(88vw, 28rem);
+    text-align: center;
+  }
 }

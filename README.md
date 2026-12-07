@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Wave That Rises While You Scroll
 
-## Getting Started
+A full-screen cinema strip of twenty 2026 film posters. Scroll and the reel moves through a fixed focus band: the poster in that band widens and returns to color, while the rest stay narrow and grayscale. Scroll faster and the strip bows toward the camera along that band. The bow tracks scroll speed, then settles flat when you stop.
 
-First, run the development server:
+Click a poster to open it. The frame grows from the card on the strip to fill the screen, and closes back onto the same card.
+
+## Run
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm start
+npm run lint
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Scroll with the wheel, a touch drag, or the page scrollbar. Press Escape or the close control to leave the open poster. `prefers-reduced-motion` skips the modal animation and keeps the strip usable.
 
-## Learn More
+## How the effect works
 
-To learn more about Next.js, take a look at the following resources:
+The page is a fixed WebGL canvas. A spacer taller than the viewport gives the page a real scroll range, and a smoothed scroll value drives a vertical stack of planes.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Piece | Role |
+| --- | --- |
+| `components/hero.tsx` | Mounts the canvas, the side copy, and the poster dialog. |
+| `lib/create-intro.ts` | Builds the Three.js strip, follows scroll, scales the focus poster, and opens the dialog from the card’s screen rect. |
+| `lib/shaders.ts` | Bends the strip and colors the focus poster. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The vertex shader measures each vertex’s world Y against a horizontal line just below center. A smooth falloff pushes that band forward in Z. `uBumpHeight` comes from scroll speed, smoothed so the ridge rises and falls instead of snapping.
 
-## Deploy on Vercel
+The fragment shader keeps the print honest while the card changes width. A horizontal UV window crops tighter on narrow cards, so widening reveals the sides instead of stretching the image. A cover scale fills the plane. Saturation mixes each pixel toward its luma, so posters outside the band read as grayscale and the one in the band comes back to full color.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Posters live in the `FILMS` list in `lib/create-intro.ts`. Strip images are in `public/images`, and the dialog uses the matching file in `public/modal`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Stack
+
+[Next.js](https://nextjs.org) 16, React 19, [Three.js](https://threejs.org), [GSAP](https://gsap.com), and Tailwind CSS 4. Type is Oswald, loaded with `next/font`.
